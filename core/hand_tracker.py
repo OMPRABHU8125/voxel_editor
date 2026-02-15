@@ -1,33 +1,67 @@
+
 import mediapipe as mp
+from mediapipe.tasks import python
+from mediapipe.tasks.python import vision
+import numpy as np
+import time
+import os
+
+
+
+MODEL_PATH = os.path.join(
+    os.path.dirname(__file__),  
+    "..",                        
+    "models",
+    "hand_landmarker.task"
+)
+MODEL_PATH = os.path.abspath(MODEL_PATH)
+
 
 class HandTracker:
-    def __init__(self):
-        self.hands = mp.solutions.hands.Hands(
-            max_num_hands=2,
-            min_detection_confidence=0.7,
-            min_tracking_confidence=0.7
-        )
-    
-    def get_hands(self, frame_rgb):
-        result = self.hands.process(frame_rgb)
-        if not result.multi_hand_landmarks:
-            return None, None
+    def __init__(self, model_path=MODEL_PATH):
+        BaseOptions = mp.tasks.BaseOptions
+        HandLandmarker = vision.HandLandmarker
+        HandLandmarkerOptions = vision.HandLandmarkerOptions
+        RunningMode = vision.RunningMode
 
-        hands = result.multi_hand_landmarks
-        handedness = result.multi_handedness
+        options = HandLandmarkerOptions(
+            base_options=BaseOptions(model_asset_path=model_path),
+            running_mode=RunningMode.VIDEO,
+            num_hands=2,
+            min_hand_detection_confidence=0.7,
+            min_hand_presence_confidence=0.7,
+            min_tracking_confidence=0.7,
+        )
+
+        self.detector = HandLandmarker.create_from_options(options)
+
+    def get_hands(self, frame_rgb, timestamp_ms):
+        mp_image = mp.Image(
+            image_format=mp.ImageFormat.SRGB,
+            data=frame_rgb
+        )
+
+        result = self.detector.detect_for_video(mp_image, timestamp_ms)
+
+        if not result.hand_landmarks:
+            return None, None
 
         left = None
         right = None
 
-        for h, info in zip(hands, handedness):
-            label = info.classification[0].label
+        for hand_landmarks, handedness in zip(
+            result.hand_landmarks, result.handedness
+        ):
+            label = handedness[0].category_name
             if label == "Left":
-                left = h
+                left = hand_landmarks
             elif label == "Right":
-                right = h
+                right = hand_landmarks
 
         return left, right
-    
+
+    # ---------------- GESTURES ---------------- #
+
     def is_open_palm(self, hand):
         if hand is None:
             return False
@@ -37,26 +71,25 @@ class HandTracker:
 
         extended = 0
         for tip, pip in zip(tips, pips):
-            if hand.landmark[tip].y < hand.landmark[pip].y:
+            if hand[tip].y < hand[pip].y:
                 extended += 1
 
         return extended >= 3
-
-    
-    def get_index_finger(self, hand):
-        if hand is None:
-            return None
-        lm = hand.landmark[8]
-        return lm.x, lm.y
-
 
     def is_pinch(self, hand):
         if hand is None:
             return False
 
-        ix, iy = hand.landmark[8].x, hand.landmark[8].y
-        tx, ty = hand.landmark[4].x, hand.landmark[4].y
+        ix, iy = hand[8].x, hand[8].y
+        tx, ty = hand[4].x, hand[4].y
 
         dist = ((ix - tx) ** 2 + (iy - ty) ** 2) ** 0.5
         return dist < 0.035
 
+    def get_index_finger(self, hand):
+        if hand is None:
+            return None
+
+        lm = hand[8]
+        return lm.x, lm.y
+    

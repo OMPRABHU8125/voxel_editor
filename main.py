@@ -12,10 +12,11 @@ from ui.renderer import (
     draw_eraser_cube
 )
 from config import CUBE_SIZE, MODE_PLACE, MODE_ERASE
+import time
 
 cap = cv2.VideoCapture(0)
 
-tracker = HandTracker()
+tracker = HandTracker("models/hand_landmarker.task")
 stability = StabilityTracker()
 scene = Scene()
 
@@ -64,7 +65,8 @@ while True:
     frame = cv2.flip(frame, 1)
     h, w, _ = frame.shape
     rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-    left_hand, right_hand = tracker.get_hands(rgb)
+    timestamp_ms = int(time.time() * 1000)
+    right_hand, left_hand = tracker.get_hands(rgb,timestamp_ms)
     mode = MODE_PLACE
     if tracker.is_open_palm(left_hand):
         mode = MODE_ERASE
