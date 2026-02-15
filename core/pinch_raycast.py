@@ -1,7 +1,3 @@
-
-# core/pinch_raycast.py
-
-
 import math
 from core.voxel import Voxel
 from config import CUBE_SIZE

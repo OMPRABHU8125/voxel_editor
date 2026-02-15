@@ -21,7 +21,7 @@ class StabilityTracker:
 
             if time.time() - self.start_time >= STABILITY_TIME:
                 self.last_pos = pos
-                self.start_time = None   # reset after trigger
+                self.start_time = None 
                 return True
         else:
             self.start_time = None
