@@ -29,19 +29,35 @@ def _draw_cube(img, cx, cy, depth, border_color, fill_color, thickness):
     b = [(x - d, y - d) for x, y in f]
 
     if fill_color:
+        # FRONT FACE
         cv2.fillConvexPoly(
             img,
-            np.array(f),
+            np.array(f, dtype=np.int32),
             fill_color
         )
 
+        # TOP FACE
         cv2.fillConvexPoly(
             img,
-            np.array([f[0], f[1], b[1], b[0]]),
+            np.array([f[0], f[1], b[1], b[0]], dtype=np.int32),
             tuple(int(c * 0.9) for c in fill_color)
         )
 
+        # LEFT FACE
+        cv2.fillConvexPoly(
+            img,
+            np.array([f[0], f[3], b[3], b[0]], dtype=np.int32),
+            tuple(int(c * 0.7) for c in fill_color)
+        )
 
+        # RIGHT FACE
+        cv2.fillConvexPoly(
+            img,
+            np.array([f[1], f[2], b[2], b[1]], dtype=np.int32),
+            tuple(int(c * 0.8) for c in fill_color)
+        )
+
+    # BORDERS (same as your code)
     for i in range(4):
         cv2.line(img, f[i], f[(i+1)%4], border_color, thickness)
         cv2.line(img, b[i], b[(i+1)%4], border_color, thickness)
